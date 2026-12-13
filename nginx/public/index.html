@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopEasy — Scalable Dockerized E-Commerce</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">SE</div>
+        <div>
+          <h1>ShopEasy</h1>
+          <p class="subtitle">Fault-Tolerant Microservices E-Commerce Platform</p>
+        </div>
+      </div>
+
+      <div class="live-telemetry">
+        <span class="pill pill-replica" id="servedByBadge">Replica: —</span>
+        <span class="pill pill-version" id="versionBadge">Image: —</span>
+        <button class="btn btn-outline" id="openAuthBtn">Sign In</button>
+        <button class="btn btn-primary" id="openCartBtn">
+          Cart <span class="badge-count" id="cartCount">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="subnav">
+    <div class="container subnav-inner">
+      <div class="tabs">
+        <button class="tab active" data-tab="store">Storefront</button>
+        <button class="tab" data-tab="orders">My Orders</button>
+        <button class="tab" data-tab="monitor">Cluster &amp; Failover Monitor</button>
+      </div>
+      <div class="health-strip" id="healthStrip">
+        <span class="health-dot" data-svc="nginx"><i class="dot"></i>Nginx</span>
+        <span class="health-dot" data-svc="catalogue"><i class="dot"></i>Catalogue</span>
+        <span class="health-dot" data-svc="auth"><i class="dot"></i>Auth</span>
+        <span class="health-dot" data-svc="orders"><i class="dot"></i>Orders</span>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container main-content">
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- STOREFRONT TAB -->
+    <section id="tab-store" class="tab-panel active">
+      <div class="toolbar">
+        <div class="search-box">
+          <input type="text" id="searchInput" placeholder="Search products by name, SKU, or description..." />
+        </div>
+        <div class="category-filters" id="categoryFilters">
+          <button class="chip active" data-cat="All">All</button>
+        </div>
+        <button class="btn btn-outline" id="refreshCatalogueBtn" title="Fetch products again to see round-robin load balancing">
+          Refresh Replica
+        </button>
+      </div>
+
+      <div id="productGrid" class="product-grid">
+        <div class="loading-card">Loading product catalogue...</div>
+      </div>
+    </section>
+
+    <!-- ORDERS TAB -->
+    <section id="tab-orders" class="tab-panel">
+      <div class="section-header">
+        <div>
+          <h2>Order History</h2>
+          <p class="muted">Persisted in PostgreSQL via a Docker named volume across container restarts.</p>
+        </div>
+        <button class="btn btn-outline" id="refreshOrdersBtn">Refresh Orders</button>
+      </div>
+      <div id="ordersList" class="orders-list"></div>
+    </section>
+
+    <!-- CLUSTER MONITOR TAB -->
+    <section id="tab-monitor" class="tab-panel">
+      <div class="section-header">
+        <div>
+          <h2>Live Load Balancing &amp; Fault-Tolerance Demo</h2>
+          <p class="muted">Trigger real traffic bursts or crash a catalogue replica to observe Nginx failover and Docker auto-recovery.</p>
+        </div>
+        <div class="monitor-actions">
+          <button class="btn btn-primary" id="burstBtn">Send 18 Requests (Test Load Balancer)</button>
+          <button class="btn btn-danger" id="crashBtn">Simulate Replica Crash</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Last Catalogue Replica</span>
+          <strong class="stat-value" id="statReplica">—</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Active Catalogue Version</span>
+          <strong class="stat-value" id="statVersion">—</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Total Orders Stored (PostgreSQL)</span>
+          <strong class="stat-value" id="statTotalOrders">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Total Revenue</span>
+          <strong class="stat-value" id="statRevenue">$0.00</strong>
+        </div>
+      </div>
+
+      <div class="monitor-grid">
+        <div class="card">
+          <h3>Nginx Load Distribution</h3>
+          <p class="muted small">Requests handled per catalogue container replica during your session.</p>
+          <div id="distributionBars" class="bars"></div>
+        </div>
+
+        <div class="card">
+          <h3>Live Request &amp; Failover Log</h3>
+          <p class="muted small">Most recent API responses with upstream replica ID and HTTP status.</p>
+          <div id="eventLog" class="event-log"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- AUTH MODAL -->
+  <div id="authModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="authModal"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="authModalTitle">Sign In to ShopEasy</h3>
+        <button class="icon-btn" data-close="authModal">&times;</button>
+      </div>
+
+      <div class="auth-switch">
+        <button class="chip active" id="modeLoginBtn">Sign In</button>
+        <button class="chip" id="modeRegisterBtn">Create Account</button>
+      </div>
+
+      <form id="authForm">
+        <div class="field hidden" id="fullNameField">
+          <label for="fullNameInput">Full Name</label>
+          <input type="text" id="fullNameInput" placeholder="e.g. Maryam Amjad" />
+        </div>
+        <div class="field">
+          <label for="emailInput">Email</label>
+          <input type="email" id="emailInput" placeholder="demo@shopeasy.local" required />
+        </div>
+        <div class="field">
+          <label for="passwordInput">Password</label>
+          <input type="password" id="passwordInput" placeholder="Password123!" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="fillDemoBtn">Fill Demo Account</button>
+          <button type="submit" class="btn btn-primary" id="authSubmitBtn">Sign In</button>
+        </div>
+      </form>
+      <p class="muted small" style="margin-top: 12px;">
+        Demo credentials: <code>demo@shopeasy.local</code> / <code>Password123!</code>
+      </p>
+    </div>
+  </div>
+
+  <!-- CART DRAWER MODAL -->
+  <div id="cartModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="cartModal"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Shopping Cart</h3>
+        <button class="icon-btn" data-close="cartModal">&times;</button>
+      </div>
+      <div id="cartItems" class="cart-items"></div>
+      <div class="cart-footer">
+        <div class="cart-total-row">
+          <span>Total</span>
+          <strong id="cartTotal">$0.00</strong>
+        </div>
+        <div class="field">
+          <label for="shippingInput">Shipping Address</label>
+          <input type="text" id="shippingInput" value="House 14, Sector F-8, Islamabad" required />
+        </div>
+        <button class="btn btn-primary full-width" id="checkoutBtn">Place Order</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

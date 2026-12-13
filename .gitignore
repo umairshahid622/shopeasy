@@ -1,0 +1,7 @@
+node_modules/
+.DS_Store
+*.log
+load-test-results*.json
+load-test-results*.md
+.env
+.env.local

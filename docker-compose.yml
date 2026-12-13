@@ -1,0 +1,166 @@
+name: shopeasy
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: shopeasy-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-shopeasy}
+      POSTGRES_USER: ${POSTGRES_USER:-shopeasy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shopeasy_secret_pass}
+    volumes:
+      - shopeasy_pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-shopeasy} -d ${POSTGRES_DB:-shopeasy}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    networks:
+      - shopeasy_net
+
+  catalogue-1:
+    image: shopeasy/catalogue-service:${CATALOGUE_VERSION:-v1}
+    build:
+      context: ./services/catalogue-service
+      args:
+        APP_VERSION: ${CATALOGUE_VERSION:-v1}
+    container_name: shopeasy-catalogue-1
+    restart: always
+    environment:
+      PORT: 3001
+      INSTANCE_NAME: catalogue-1
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-shopeasy}
+      DB_USER: ${POSTGRES_USER:-shopeasy}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-shopeasy_secret_pass}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - shopeasy_net
+
+  catalogue-2:
+    image: shopeasy/catalogue-service:${CATALOGUE_VERSION:-v1}
+    build:
+      context: ./services/catalogue-service
+      args:
+        APP_VERSION: ${CATALOGUE_VERSION:-v1}
+    container_name: shopeasy-catalogue-2
+    restart: always
+    environment:
+      PORT: 3001
+      INSTANCE_NAME: catalogue-2
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-shopeasy}
+      DB_USER: ${POSTGRES_USER:-shopeasy}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-shopeasy_secret_pass}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - shopeasy_net
+
+  catalogue-3:
+    image: shopeasy/catalogue-service:${CATALOGUE_VERSION:-v1}
+    build:
+      context: ./services/catalogue-service
+      args:
+        APP_VERSION: ${CATALOGUE_VERSION:-v1}
+    container_name: shopeasy-catalogue-3
+    restart: always
+    environment:
+      PORT: 3001
+      INSTANCE_NAME: catalogue-3
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-shopeasy}
+      DB_USER: ${POSTGRES_USER:-shopeasy}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-shopeasy_secret_pass}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - shopeasy_net
+
+  auth-service:
+    image: shopeasy/auth-service:${AUTH_VERSION:-v1}
+    build:
+      context: ./services/auth-service
+      args:
+        APP_VERSION: ${AUTH_VERSION:-v1}
+    container_name: shopeasy-auth
+    restart: always
+    environment:
+      PORT: 3002
+      INSTANCE_NAME: auth-service
+      JWT_SECRET: ${JWT_SECRET:-shopeasy-super-secret-jwt-key-change-in-prod}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-shopeasy}
+      DB_USER: ${POSTGRES_USER:-shopeasy}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-shopeasy_secret_pass}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - shopeasy_net
+
+  order-service:
+    image: shopeasy/order-service:${ORDER_VERSION:-v1}
+    build:
+      context: ./services/order-service
+      args:
+        APP_VERSION: ${ORDER_VERSION:-v1}
+    container_name: shopeasy-orders
+    restart: always
+    environment:
+      PORT: 3003
+      INSTANCE_NAME: order-service
+      JWT_SECRET: ${JWT_SECRET:-shopeasy-super-secret-jwt-key-change-in-prod}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-shopeasy}
+      DB_USER: ${POSTGRES_USER:-shopeasy}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-shopeasy_secret_pass}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - shopeasy_net
+
+  nginx:
+    image: shopeasy/nginx:${NGINX_VERSION:-v1}
+    build:
+      context: ./nginx
+      args:
+        APP_VERSION: ${NGINX_VERSION:-v1}
+    container_name: shopeasy-nginx
+    restart: always
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    depends_on:
+      catalogue-1:
+        condition: service_healthy
+      catalogue-2:
+        condition: service_healthy
+      catalogue-3:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+      order-service:
+        condition: service_healthy
+    networks:
+      - shopeasy_net
+
+volumes:
+  shopeasy_pgdata:
+    name: shopeasy_pgdata
+
+networks:
+  shopeasy_net:
+    driver: bridge

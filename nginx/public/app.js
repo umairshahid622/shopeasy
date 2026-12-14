@@ -17,6 +17,10 @@ const state = {
 
 const $ = (id) => document.getElementById(id);
 
+function formatPKR(amount) {
+  return `PKR ${Math.round(Number(amount || 0)).toLocaleString('en-PK')}`;
+}
+
 function showToast(message, type = 'info') {
   const el = $('toast');
   el.textContent = message;
@@ -152,8 +156,8 @@ function renderProducts() {
         : '';
 
       const priceHtml = p.originalPrice
-        ? `<span class="price-strike">$${p.originalPrice.toFixed(2)}</span><span class="price">$${p.price.toFixed(2)}</span>`
-        : `<span class="price">$${p.price.toFixed(2)}</span>`;
+        ? `<span class="price-strike">${formatPKR(p.originalPrice)}</span><span class="price">${formatPKR(p.price)}</span>`
+        : `<span class="price">${formatPKR(p.price)}</span>`;
 
       return `
         <article class="product-card">
@@ -219,7 +223,7 @@ function renderCartModal() {
   const container = $('cartItems');
   if (state.cart.length === 0) {
     container.innerHTML = '<p class="muted">Your cart is empty.</p>';
-    $('cartTotal').textContent = '$0.00';
+    $('cartTotal').textContent = formatPKR(0);
     return;
   }
 
@@ -232,10 +236,10 @@ function renderCartModal() {
         <div class="cart-row">
           <div>
             <strong>${item.name}</strong>
-            <div class="muted small">$${item.price.toFixed(2)} &times; ${item.quantity}</div>
+            <div class="muted small">${formatPKR(item.price)} &times; ${item.quantity}</div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
-            <strong>$${subtotal.toFixed(2)}</strong>
+            <strong>${formatPKR(subtotal)}</strong>
             <button class="btn btn-outline" data-remove="${idx}" style="padding:4px 8px;">&times;</button>
           </div>
         </div>
@@ -243,7 +247,7 @@ function renderCartModal() {
     })
     .join('');
 
-  $('cartTotal').textContent = `$${total.toFixed(2)}`;
+  $('cartTotal').textContent = formatPKR(total);
   container.querySelectorAll('[data-remove]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.cart.splice(Number(btn.dataset.remove), 1);
@@ -288,7 +292,7 @@ async function placeOrder() {
     saveCart();
     closeModal('cartModal');
     showToast(`Order #${data.order.id} confirmed!`, 'success');
-    addLog(`POST /api/orders -> Order #${data.order.id} ($${data.order.totalAmount.toFixed(2)}) persisted`, 'ok');
+    addLog(`POST /api/orders -> Order #${data.order.id} (${formatPKR(data.order.totalAmount)}) persisted`, 'ok');
     fetchProducts();
     fetchOrderStats();
     fetchOrders();
@@ -335,14 +339,14 @@ async function fetchOrders() {
               (item) => `
               <div class="order-item-row">
                 <span>${item.productName} &times; ${item.quantity}</span>
-                <span>$${(item.unitPrice * item.quantity).toFixed(2)}</span>
+                <span>${formatPKR(item.unitPrice * item.quantity)}</span>
               </div>
             `
             )
             .join('')}
           <div class="order-item-row" style="border-top:1px solid var(--border);margin-top:8px;padding-top:8px;">
             <span class="muted small">Ship to: ${o.shippingAddress}</span>
-            <strong>Total: $${o.totalAmount.toFixed(2)}</strong>
+            <strong>Total: ${formatPKR(o.totalAmount)}</strong>
           </div>
         </div>
       `
@@ -359,7 +363,7 @@ async function fetchOrderStats() {
     if (!res.ok) return;
     const data = await res.json();
     $('statTotalOrders').textContent = String(data.totalOrders);
-    $('statRevenue').textContent = `$${Number(data.totalRevenue).toFixed(2)}`;
+    $('statRevenue').textContent = formatPKR(data.totalRevenue);
   } catch {
     // ignore background polling errors
   }

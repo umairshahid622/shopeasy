@@ -367,8 +367,9 @@ body {
 }
 
 .price {
-  font-size: 19px;
+  font-size: 16.5px;
   font-weight: 800;
+  white-space: nowrap;
 }
 
 .price-strike {

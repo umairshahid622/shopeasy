@@ -30,6 +30,7 @@ fi
 # 2. Install Docker Engine + Compose plugin if not installed
 if ! command -v docker >/dev/null 2>&1; then
   echo "[2/4] Installing Docker Engine & Docker Compose plugin..."
+  export DEBIAN_FRONTEND=noninteractive
   sudo apt-get update
   sudo apt-get install -y ca-certificates curl
   sudo install -m 0755 -d /etc/apt/keyrings
@@ -41,7 +42,10 @@ if ! command -v docker >/dev/null 2>&1; then
     sudo tee /etc/apt/sources.list.d/docker.list >/dev/null
   sudo apt-get update
   sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-  sudo usermod -aG docker "$USER"
+  TARGET_USER="${SUDO_USER:-${USER:-azureuser}}"
+  if id "$TARGET_USER" >/dev/null 2>&1; then
+    sudo usermod -aG docker "$TARGET_USER"
+  fi
 else
   echo "[2/4] Docker already installed — skipping."
 fi

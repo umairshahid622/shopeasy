@@ -30,6 +30,15 @@ flowchart LR
 
 ---
 
+## Quick Start (Cloud — GitHub Codespaces, 100% Free)
+
+Launch the entire 7-container Docker Compose cluster on a free GitHub-hosted Ubuntu VM with one click:
+
+1. Open this repository on GitHub -> click **Code** -> **Codespaces** -> **Create codespace on main**.
+2. The `.devcontainer/devcontainer.json` automatically starts Docker, builds `v1` / `v2` / `v2-broken`, launches all 7 containers, and exposes port **`8080`** as a public HTTPS URL (`https://<codespace>-8080.app.github.dev`).
+
+---
+
 ## Quick Start (Local)
 
 ### Prerequisites

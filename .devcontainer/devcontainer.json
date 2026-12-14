@@ -1,0 +1,22 @@
+{
+  "name": "ShopEasy Cloud Cluster (Docker Compose)",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "version": "latest",
+      "moby": true
+    },
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "20"
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": {
+      "label": "ShopEasy Storefront & Load Balancer",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postStartCommand": "bash scripts/codespace-start.sh"
+}

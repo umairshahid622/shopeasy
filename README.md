@@ -1,7 +1,7 @@
 # ShopEasy: A Scalable, Fault-Tolerant Dockerized E-Commerce Platform
 
 **Course:** Virtual Systems and Services (BSIT-8 | Fall 2026)  
-**Team:** Maryam Amjad (`01-135212-039`) & Hina Khursheed (`01-135212-032`)
+**Submitted by:** Maryam Amjad (`01-135212-039`)
 
 ShopEasy splits an e-commerce store into independent Dockerized microservices (**Catalogue**, **Authentication**, and **Order Processing**) behind an **Nginx load balancer** backed by a persistent **PostgreSQL** volume. It supports horizontal scaling, zero-downtime failover, automatic container recovery via Docker health checks, and instant versioned image rollbacks (`v1` / `v2` / `v2-broken`).
 

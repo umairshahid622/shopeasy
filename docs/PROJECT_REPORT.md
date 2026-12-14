@@ -3,7 +3,6 @@
 **Course:** Virtual Systems and Services (BSIT-8 | Fall 2026)  
 **Submitted by:**
 - Maryam Amjad (`01-135212-039`)
-- Hina Khursheed (`01-135212-032`)
 
 ---
 
